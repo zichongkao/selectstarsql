@@ -6,6 +6,10 @@ function loadData(dbFile) {
   xhr.open('GET', dbFile, true);
   xhr.responseType = 'arraybuffer';
   xhr.onload = () => {
+    if (xhr.status !== 200 && xhr.status !== 0) {
+      console.error('Failed to load DB:', dbFile, xhr.status);
+      return;
+    }
     var uInt8Array = new Uint8Array(xhr.response);
     worker.onmessage = event => {
        if (event.data.ready) {
@@ -25,6 +29,9 @@ function loadData(dbFile) {
       buffer: uInt8Array,
     });
   }
+  xhr.onerror = () => {
+    console.error('Network error while loading DB (offline?):', dbFile);
+  };
   xhr.send();
 }
 
@@ -365,4 +372,12 @@ function arraysEqual(a,b) {
   } else {
     return a == b;  // if not both arrays, should be the same
   }
+}
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch((err) => {
+      console.warn('Service worker registration failed:', err);
+    });
+  });
 }
