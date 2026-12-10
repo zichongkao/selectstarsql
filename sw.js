@@ -1,5 +1,5 @@
 ---
-layout: null
+  layout: null
 ---
 const CACHE_NAME = 'selectstarsql-{{ site.time | date: "%s" }}';
 
@@ -8,15 +8,15 @@ const PRECACHE_URLS = Array.from(new Set([
   '/manifest.webmanifest',
   '/data/tx_deathrow_small.db',
   {%- for p in site.html_pages -%}
-    {%- unless p.url contains '404' %}
-  '{{ p.url }}',
-    {%- endunless -%}
-  {%- endfor -%}
-  {%- for f in site.static_files -%}
-    {%- if f.path contains '/css/' or f.path contains '/scripts/' or f.path contains '/imgs/' %}
-  '{{ f.path }}',
-    {%- endif -%}
-  {%- endfor %}
+{%- unless p.url contains '404' %}
+'{{ p.url }}',
+  {%- endunless -%}
+{%- endfor -%}
+{%- for f in site.static_files -%}
+{%- if f.path contains '/css/' or f.path contains '/scripts/' or f.path contains '/imgs/' or f.path contains 'icon' %}
+'{{ f.path }}',
+  {%- endif -%}
+{%- endfor %}
 ]));
 
 self.addEventListener('install', (event) => {
@@ -60,7 +60,7 @@ self.addEventListener('fetch', (event) => {
 
   // Cache Google Fonts opportunistically for offline typography
   if (url.origin === 'https://fonts.googleapis.com' || url.origin === 'https://fonts.gstatic.com') {
-    event.respondWith(staleWhileRevalidate(event.request));
+    event.respondWith(staleWhileRevalidate(event));
     return;
   }
 
@@ -78,9 +78,14 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(event.request)
         .then((response) => {
-          if (response && response.ok) {
+          if (response.status >= 500) {
+            throw new Error(`Server error: ${response.status}`);
+          }
+          if (response.ok) {
             const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+            event.waitUntil(
+              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy))
+            );
           }
           return response;
         })
@@ -96,7 +101,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // All other same-origin assets: stale-while-revalidate
-  event.respondWith(staleWhileRevalidate(event.request));
+  event.respondWith(staleWhileRevalidate(event));
 });
 
 function cacheFirst(request) {
@@ -116,7 +121,8 @@ function cacheFirst(request) {
   });
 }
 
-function staleWhileRevalidate(request) {
+function staleWhileRevalidate(event) {
+  const { request } = event;
   return caches.match(request).then((cached) => {
     const networkFetch = fetch(request)
       .then((response) => {
@@ -128,6 +134,7 @@ function staleWhileRevalidate(request) {
       })
       .catch(() => cached || Response.error());
 
+    event.waitUntil(networkFetch);
     return cached || networkFetch;
   });
 }
