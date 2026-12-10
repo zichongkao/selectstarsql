@@ -1,5 +1,5 @@
 ---
-  layout: null
+layout: null
 ---
 const CACHE_NAME = 'selectstarsql-{{ site.time | date: "%s" }}';
 
@@ -8,15 +8,15 @@ const PRECACHE_URLS = Array.from(new Set([
   '/manifest.webmanifest',
   '/data/tx_deathrow_small.db',
   {%- for p in site.html_pages -%}
-{%- unless p.url contains '404' %}
-'{{ p.url }}',
-  {%- endunless -%}
-{%- endfor -%}
-{%- for f in site.static_files -%}
-{%- if f.path contains '/css/' or f.path contains '/scripts/' or f.path contains '/imgs/' or f.path contains 'icon' %}
-'{{ f.path }}',
-  {%- endif -%}
-{%- endfor %}
+    {%- unless p.url contains '404' %}
+      '{{ p.url }}',
+    {%- endunless -%}
+  {%- endfor -%}
+  {%- for f in site.static_files -%}
+    {%- if f.path contains '/css/' or f.path contains '/scripts/' or f.path contains '/imgs/' or f.path contains 'icon' %}
+      '{{ f.path }}',
+    {%- endif -%}
+  {%- endfor %}
 ]));
 
 self.addEventListener('install', (event) => {
